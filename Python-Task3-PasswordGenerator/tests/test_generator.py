@@ -92,7 +92,7 @@ class PasswordGeneratorTests(unittest.TestCase):
         for length in (7, 129, 8.5, "8", None, True):
             with self.subTest(length=type(length).__name__):
                 with self.assertRaises(ValueError):
-                    generate_password(length)
+                    generate_password(length)  # type: ignore[arg-type]
 
     def test_insufficient_categories(self):
         with self.assertRaises(ValueError):
