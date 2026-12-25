@@ -88,6 +88,32 @@ class PasswordGeneratorGuiTests(unittest.TestCase):
         self.assertEqual(self.window.password_output.echoMode(), QLineEdit.Password)
         self.assertEqual(self.window.visibility_button.text(), "Show")
 
+    def test_password_can_be_edited_and_clear_button_resets_current_password(self):
+        self.assertFalse(self.window.password_output.isReadOnly())
+
+        with patch(
+            "src.main.check_password_strength",
+            return_value=("Medium", 4),
+        ) as strength_check:
+            self.window.password_output.setText("MyCustomPassword123!")
+
+        strength_check.assert_called_once_with("MyCustomPassword123!")
+        self.assertEqual(self.window.strength_label.text(), "Strength: Medium")
+        self.assertEqual(self.window.strength_bar.value(), 4)
+
+        self.window.history_list.addItem("HISTORICAL_TEST_PASSWORD")
+        self.window.visibility_button.click()
+        self.window.clear_password_button.click()
+
+        self.assertEqual(self.window.password_output.text(), "")
+        self.assertEqual(
+            self.window.strength_label.text(),
+            "Strength: Not generated",
+        )
+        self.assertEqual(self.window.strength_bar.value(), 0)
+        self.assertEqual(self.window.password_output.echoMode(), QLineEdit.Password)
+        self.assertEqual(self.window.history_list.count(), 1)
+
     def test_generate_button_passes_settings_and_updates_strength(self):
         self.window.length_input.setValue(42)
         self.window.uppercase.setChecked(False)

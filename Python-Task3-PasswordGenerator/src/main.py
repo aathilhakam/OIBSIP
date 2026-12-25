@@ -203,10 +203,12 @@ class PasswordGeneratorApp(QWidget):
         password_row.setSpacing(8)
 
         self.password_output = QLineEdit()
-        self.password_output.setReadOnly(True)
         self.password_output.setEchoMode(QLineEdit.Password)
         self.password_output.setPlaceholderText(
             "Your secure password will appear here"
+        )
+        self.password_output.textChanged.connect(
+            self.update_password_strength
         )
 
         self.visibility_button = QPushButton("Show")
@@ -308,6 +310,9 @@ class PasswordGeneratorApp(QWidget):
 
         buttons.addWidget(self.generate_button, 1)
         buttons.addWidget(self.copy_button, 1)
+        self.clear_password_button = QPushButton("Clear Password")
+        self.clear_password_button.clicked.connect(self.clear_password)
+        buttons.addWidget(self.clear_password_button, 1)
         main.addLayout(buttons)
 
         history_heading = QLabel("RECENT PASSWORDS (SESSION ONLY)")
@@ -371,10 +376,6 @@ class PasswordGeneratorApp(QWidget):
 
             self.password_output.setText(password)
 
-            strength, score = check_password_strength(password)
-            self.strength_label.setText(f"Strength: {strength}")
-            self.strength_bar.setValue(score)
-
             self.history.insert(0, password)
             self.history = self.history[:5]
             self.history_list.clear()
@@ -392,6 +393,20 @@ class PasswordGeneratorApp(QWidget):
 
         except ValueError as error:
             QMessageBox.warning(self, "Invalid settings", str(error))
+
+    def update_password_strength(self, password):
+        if not password:
+            self.strength_label.setText("Strength: Not generated")
+            self.strength_bar.setValue(0)
+            return
+
+        strength, score = check_password_strength(password)
+        self.strength_label.setText(f"Strength: {strength}")
+        self.strength_bar.setValue(score)
+
+    def clear_password(self):
+        self.password_output.clear()
+        self.visibility_button.setChecked(False)
 
     def copy_password(self):
         selected_items = self.history_list.selectedItems()
