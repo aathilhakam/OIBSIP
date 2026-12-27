@@ -6,7 +6,8 @@ import threading
 import unittest
 from http.server import ThreadingHTTPServer
 
-from web_app import BMIRequestHandler, calculate_result
+from src.main import app as vercel_app
+from web_app import BMIRequestHandler, calculate_result, handler
 
 
 class WebCalculationTests(unittest.TestCase):
@@ -61,6 +62,10 @@ class WebCalculationTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     calculate_result(payload)
 
+    def test_vercel_exports_the_handler_class(self):
+        self.assertIs(vercel_app, handler)
+        self.assertIs(BMIRequestHandler, handler)
+
 
 class WebServerTests(unittest.TestCase):
     """Exercise the local HTTP routes without launching a browser."""
@@ -103,6 +108,22 @@ class WebServerTests(unittest.TestCase):
                 self.assertEqual(status, 200)
                 self.assertIn(expected_type, content_type)
                 self.assertTrue(body)
+
+    def test_routes_ignore_query_strings(self):
+        status, content_type, body = self._request(
+            "GET", "/styles.css?cache=1"
+        )
+        self.assertEqual(status, 200)
+        self.assertIn("text/css", content_type)
+        self.assertTrue(body)
+
+        status, _, body = self._request(
+            "POST",
+            "/api/calculate?source=homepage",
+            {"age": 30, "weight_kg": 70, "height_m": 1.75},
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body)["category"], "Normal")
 
     def test_api_returns_adult_and_under_20_results(self):
         status, _, body = self._request(

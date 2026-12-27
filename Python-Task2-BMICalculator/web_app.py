@@ -1,16 +1,17 @@
-"""Serve the responsive BMI Health Calculator using Python's standard library."""
+"""Vercel serverless BMI Health Calculator using Python's standard library."""
 
 import argparse
 import json
 import math
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import urlparse
 
 from bmi_calculator import calculate_bmi, classify_bmi
 
-
 WEB_DIRECTORY = Path(__file__).resolve().parent / "web"
 MAX_REQUEST_BYTES = 4096
+
 ADULT_STAGE_GUIDANCE = {
     "Underweight": (
         "A gentle note for the lower screening range",
@@ -97,18 +98,19 @@ def _positive_finite_number(value, label):
     return float(value)
 
 
-class BMIRequestHandler(BaseHTTPRequestHandler):
-    """Serve the local homepage and calculate BMI through a small JSON API."""
+class handler(BaseHTTPRequestHandler):
+    """Vercel Serverless Function entry point (required name: handler)."""
 
     def do_GET(self):
         """Serve only the known static application assets."""
+        path = urlparse(self.path).path
         asset_paths = {
             "/": ("index.html", "text/html; charset=utf-8"),
             "/index.html": ("index.html", "text/html; charset=utf-8"),
             "/styles.css": ("styles.css", "text/css; charset=utf-8"),
             "/app.js": ("app.js", "text/javascript; charset=utf-8"),
         }
-        asset = asset_paths.get(self.path)
+        asset = asset_paths.get(path)
         if asset is None:
             self.send_error(404, "Page not found")
             return
@@ -135,7 +137,8 @@ class BMIRequestHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         """Validate the calculator payload and return a JSON result."""
-        if self.path != "/api/calculate":
+        path = urlparse(self.path).path
+        if path != "/api/calculate":
             self._send_json(404, {"error": "Endpoint not found."})
             return
 
@@ -164,13 +167,13 @@ class BMIRequestHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def log_message(self, format_string, *args):
-        """Keep the local development server's request log concise."""
-        super().log_message(format_string, *args)
+
+# Keep the original name available for local development and existing callers.
+BMIRequestHandler = handler
 
 
 def main():
-    """Start the local BMI Health Calculator website."""
+    """Run the local development server; Vercel imports the handler instead."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", default=8000, type=int)
@@ -190,6 +193,10 @@ def main():
         print("\nShutting down BMI Health Calculator.")
     finally:
         server.server_close()
+
+
+# Vercel looks for this exact name at top level. Nothing starts on import.
+app = handler
 
 
 if __name__ == "__main__":

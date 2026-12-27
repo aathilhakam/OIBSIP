@@ -99,6 +99,14 @@ Open the URL printed by the server (by default
 [`http://127.0.0.1:8000`](http://127.0.0.1:8000)) in a browser. Stop the server
 with `Ctrl+C`.
 
+### Deploying the web app to Vercel
+
+In Vercel, set the project Root Directory to `Python-Task2-BMICalculator`.
+The deployment entry point is `src/main.py`; `vercel.json` rewrites requests
+to that handler. The handler serves files from `web/` and does not start the
+local development server when imported. No external Python dependencies are
+required.
+
 ## Database
 
 On startup, the GUI creates `bmi_records.db` beside `bmi_calculator_gui.py`
