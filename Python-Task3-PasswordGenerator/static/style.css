@@ -1,0 +1,60 @@
+:root {
+  color-scheme: dark;
+  font-family: Arial, sans-serif;
+  background: #10131d;
+  color: #f1f5f9;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.card {
+  width: min(100%, 520px);
+  padding: 32px;
+  background: #1b2232;
+  border: 1px solid #30394d;
+  border-radius: 16px;
+  box-shadow: 0 20px 60px #0005;
+}
+
+.eyebrow { margin: 0 0 8px; color: #a99aff; font-size: 12px; font-weight: 700; letter-spacing: .16em; }
+h1 { margin: 0; font-size: clamp(28px, 7vw, 38px); }
+.intro { margin: 10px 0 28px; color: #aeb9cc; line-height: 1.5; }
+label, legend { font-size: 14px; font-weight: 600; }
+.length-label { display: block; margin-bottom: 8px; }
+input[type="number"], #password {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #475569;
+  border-radius: 8px;
+  background: #10131d;
+  color: #fff;
+  font: inherit;
+}
+fieldset { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 22px 0 16px; padding: 16px; border: 1px solid #3a455a; border-radius: 9px; }
+fieldset label, .option { display: flex; align-items: center; gap: 9px; color: #d9e1ee; font-weight: 400; }
+input[type="checkbox"] { width: 16px; height: 16px; accent-color: #8068ff; }
+button { min-height: 44px; padding: 10px 16px; border: 0; border-radius: 8px; background: #7357f6; color: white; font: inherit; font-weight: 700; cursor: pointer; }
+button:hover:not(:disabled) { background: #8b76ff; }
+button:disabled { opacity: .55; cursor: not-allowed; }
+form > button { width: 100%; margin-top: 22px; }
+.result { margin-top: 26px; }
+.result > label { display: block; margin-bottom: 8px; }
+.password-row { display: flex; gap: 8px; }
+#password { min-width: 0; }
+.copy-button { flex: 0 0 auto; background: #344054; }
+#message { min-height: 20px; margin: 9px 0 0; color: #aeb9cc; font-size: 13px; }
+#message.error { color: #ff9696; }
+
+@media (max-width: 420px) {
+  .card { padding: 24px 18px; }
+  fieldset { grid-template-columns: 1fr; }
+}

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#10131d">
+    <title>SecurePass | Password Generator</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+  </head>
+  <body>
+    <main class="card">
+      <p class="eyebrow">SECUREPASS</p>
+      <h1>Password generator</h1>
+      <p class="intro">Create a strong password with secure random characters.</p>
+
+      <form id="generator-form">
+        <label class="length-label" for="length">Password length</label>
+        <input id="length" name="length" type="number" min="8" max="128" value="16" required>
+
+        <fieldset>
+          <legend>Include character types</legend>
+          <label><input name="use_uppercase" type="checkbox" checked> Uppercase letters</label>
+          <label><input name="use_lowercase" type="checkbox" checked> Lowercase letters</label>
+          <label><input name="use_numbers" type="checkbox" checked> Numbers</label>
+          <label><input name="use_symbols" type="checkbox" checked> Symbols</label>
+        </fieldset>
+
+        <label class="option"><input name="exclude_ambiguous" type="checkbox"> Exclude ambiguous characters</label>
+        <button type="submit">Generate password</button>
+      </form>
+
+      <section class="result" aria-live="polite">
+        <label for="password">Your password</label>
+        <div class="password-row">
+          <input id="password" type="text" readonly placeholder="Your password will appear here">
+          <button id="copy" class="copy-button" type="button" disabled>Copy</button>
+        </div>
+        <p id="message" role="status"></p>
+      </section>
+    </main>
+  </body>
+</html>

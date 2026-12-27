@@ -1,6 +1,8 @@
 """Flask entrypoint for Vercel and local API use."""
 
-from flask import Flask, jsonify, request
+import os
+
+from flask import Flask, jsonify, render_template, request
 
 if __package__:
     from .password_generator import generate_password
@@ -8,7 +10,17 @@ else:
     from password_generator import generate_password
 
 
-app = Flask(__name__)
+BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+app = Flask(
+    __name__,
+    template_folder=os.path.join(BASE_DIR, "templates"),
+    static_folder=os.path.join(BASE_DIR, "static"),
+)
+
+
+@app.get("/")
+def homepage():
+    return render_template("index.html")
 
 
 @app.post("/api/generate")
