@@ -1,6 +1,7 @@
 import sys
 
 import pyperclip
+from flask import Flask, jsonify, request
 from PyQt5.QtCore import Qt, QTimer
 from PyQt5.QtWidgets import (
     QApplication,
@@ -35,6 +36,26 @@ else:
         generate_password,
     )
     from strength_checker import check_password_strength
+
+
+app = Flask(__name__)
+
+
+@app.post("/api/generate")
+def generate_password_api():
+    payload = request.get_json(silent=True) or {}
+    try:
+        password = generate_password(
+            length=payload.get("length", 16),
+            use_uppercase=payload.get("use_uppercase", True),
+            use_lowercase=payload.get("use_lowercase", True),
+            use_numbers=payload.get("use_numbers", True),
+            use_symbols=payload.get("use_symbols", True),
+            exclude_ambiguous=payload.get("exclude_ambiguous", False),
+        )
+    except (TypeError, ValueError) as error:
+        return jsonify({"error": str(error)}), 400
+    return jsonify({"password": password})
 
 
 class PasswordGeneratorApp(QWidget):
