@@ -2,8 +2,7 @@ const statusText = document.querySelector("#status-text");
 const micButton = document.querySelector("#mic-button");
 const micCaption = document.querySelector("#mic-caption");
 const permissionNote = document.querySelector("#permission-note");
-const transcript = document.querySelector("#transcript");
-const response = document.querySelector("#response");
+const conversationHistory = document.querySelector("#conversation-history");
 const speakReplyButton = document.querySelector("#speak-reply");
 const actions = document.querySelector("#actions");
 const commandForm = document.querySelector("#command-form");
@@ -22,6 +21,7 @@ let recognition = null;
 let listening = false;
 let reminderTimers = new Map();
 let audioContext = null;
+let latestResponse = "";
 
 function unlockAudio() {
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -117,9 +117,34 @@ function renderActions(items = []) {
   }
 }
 
-function showResponse(text, actionItems = []) {
-  response.textContent = text;
-  renderActions(actionItems);
+function renderConversation(messages = []) {
+  conversationHistory.replaceChildren();
+  const visibleMessages = messages.filter(
+    (message) =>
+      (message.role === "user" || message.role === "assistant") &&
+      typeof message.content === "string",
+  );
+  if (!visibleMessages.length) {
+    const empty = document.createElement("li");
+    empty.className = "conversation-empty";
+    empty.textContent = "Your conversation will appear here.";
+    conversationHistory.append(empty);
+    return;
+  }
+
+  for (const message of visibleMessages) {
+    const item = document.createElement("li");
+    item.className = `conversation-message ${message.role}-message`;
+    const role = document.createElement("span");
+    role.className = "message-role";
+    role.textContent = message.role === "user" ? "You" : "Assistant";
+    const content = document.createElement("p");
+    content.className = "message-content";
+    content.textContent = message.content;
+    item.append(role, content);
+    conversationHistory.append(item);
+  }
+  conversationHistory.scrollTop = conversationHistory.scrollHeight;
 }
 
 async function submitCommand(command) {
@@ -130,7 +155,6 @@ async function submitCommand(command) {
     return;
   }
 
-  transcript.textContent = cleaned;
   permissionNote.textContent = "";
   setStatus("Thinking…");
   try {
@@ -146,18 +170,31 @@ async function submitCommand(command) {
         .join(" · ");
       throw new Error(`${data.error || "The command could not be processed."}${details ? ` (${details})` : ""}`);
     }
-    showResponse(data.response, data.actions || []);
+    latestResponse = data.response;
+    renderConversation(data.history);
+    renderActions(data.actions || []);
     speakReplyButton.hidden = !speechSynthesisAvailable;
     if (speechSynthesisAvailable) {
-      const started = speak(data.response);
+      const started = speak(latestResponse);
       if (!started) setStatus("Reply shown as text");
     } else {
       setStatus("Reply shown as text");
     }
     await refreshState();
   } catch (error) {
-    showResponse(error.message || "Something went wrong. Please try again.");
+    permissionNote.textContent = error.message || "Something went wrong. Please try again.";
     setStatus("Assistant unavailable");
+  }
+}
+
+async function loadConversation() {
+  try {
+    const result = await fetch("/api/conversation");
+    if (!result.ok) throw new Error("Conversation history could not be loaded.");
+    const data = await result.json();
+    renderConversation(data.messages);
+  } catch {
+    permissionNote.textContent = "Could not load conversation history. Reload the page to try again.";
   }
 }
 
@@ -330,7 +367,7 @@ if (Recognition && !window.isSecureContext && location.hostname !== "localhost")
 
 speakReplyButton.addEventListener("click", () => {
   unlockAudio();
-  speak(response.textContent);
+  speak(latestResponse);
 });
 
 micButton.addEventListener("click", () => {
@@ -360,17 +397,18 @@ commandForm.addEventListener("submit", (event) => {
 });
 
 clearButton.addEventListener("click", async () => {
+  if (!window.confirm("Clear this browser session’s conversation history and assistant context?")) return;
   clearButton.disabled = true;
   try {
     const result = await fetch("/api/conversation/reset", { method: "POST" });
     if (!result.ok) throw new Error();
-    transcript.textContent = "Conversation cleared.";
-    response.textContent = "Start a new conversation whenever you’re ready.";
+    latestResponse = "";
+    renderConversation([]);
     actions.replaceChildren();
     speakReplyButton.hidden = true;
     window.speechSynthesis?.cancel();
     setStatus("Ready");
-    permissionNote.textContent = "Conversation context has been cleared. Pending reminders and email drafts remain.";
+    permissionNote.textContent = "Conversation history and context cleared. Pending reminders and email drafts remain.";
   } catch {
     permissionNote.textContent = "Could not clear the conversation. Please try again.";
   } finally {
@@ -405,5 +443,6 @@ document.querySelectorAll(".example").forEach((button) => {
   });
 });
 
+loadConversation();
 refreshState();
 window.setInterval(claimDueReminders, 5000);

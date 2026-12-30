@@ -14,13 +14,39 @@ class WebAppTests(unittest.TestCase):
         self.client = app.test_client()
 
     def test_homepage_and_static_assets_load(self):
-        self.assertEqual(self.client.get("/").status_code, 200)
+        homepage = self.client.get("/")
+        self.assertEqual(homepage.status_code, 200)
+        self.assertIn(b"<title>Voice Assistant</title>", homepage.data)
+        self.assertIn(b'class="brand-mark"', homepage.data)
+        self.assertIn(b'<svg class="brand-mark"', homepage.data)
+        self.assertIn(b'id="clear-conversation"', homepage.data)
+        self.assertIn(b">Clear history</button>", homepage.data)
         for path in ("/static/styles.css", "/static/app.js"):
             response = self.client.get(path)
             try:
                 self.assertEqual(response.status_code, 200)
             finally:
                 response.close()
+
+    def test_typed_message_is_saved_with_assistant_reply_in_order(self):
+        response = self.client.post("/api/command", json={"command": "hello"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json["history"],
+            [
+                {"role": "user", "content": "hello"},
+                {"role": "assistant", "content": "Hello! How can I help you?"},
+            ],
+        )
+
+    def test_microphone_transcript_is_saved_as_a_user_message(self):
+        transcript = "hello from the microphone"
+        response = self.client.post("/api/command", json={"command": transcript})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json["history"][0],
+            {"role": "user", "content": transcript},
+        )
 
     def test_supported_greeting(self):
         response = self.client.post("/api/command", json={"command": "hello"})
@@ -49,10 +75,16 @@ class WebAppTests(unittest.TestCase):
 
     def test_open_ended_command_uses_ai_engine_and_returns_actions(self):
         engine = Mock()
-        engine.respond.return_value = {
-            "response": "I prepared that search.",
-            "actions": [{"type": "search", "url": "https://www.google.com/search?q=docs"}],
-        }
+
+        def respond(session_id, text):
+            answer = "I prepared that search."
+            web_app.SESSION_STORE.append_turn(session_id, text, answer)
+            return {
+                "response": answer,
+                "actions": [{"type": "search", "url": "https://www.google.com/search?q=docs"}],
+            }
+
+        engine.respond.side_effect = respond
         app.config["ASSISTANT_ENGINE"] = engine
         response = self.client.post(
             "/api/command", json={"command": "Find official docs about this topic"}
@@ -60,6 +92,8 @@ class WebAppTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json["mode"], "ai")
         self.assertEqual(response.json["actions"][0]["type"], "search")
+        self.assertEqual(response.json["history"][-1]["role"], "assistant")
+        self.assertEqual(response.json["history"][-1]["content"], "I prepared that search.")
         engine.respond.assert_called_once()
 
     def test_ai_unavailable_is_clear_but_local_commands_still_work(self):
@@ -107,11 +141,12 @@ class WebAppTests(unittest.TestCase):
             second_id = stored_session["assistant_session_id"]
         self.assertNotEqual(first_id, second_id)
         web_app.SESSION_STORE.create_reminder(first_id, "Tea", 20)
-        self.assertEqual(len(web_app.SESSION_STORE.history(first_id)), 2)
-        first.post("/api/conversation/reset")
-        self.assertEqual(web_app.SESSION_STORE.history(first_id), [])
+        self.assertEqual(len(first.get("/api/conversation").json["messages"]), 2)
+        self.assertEqual(len(second.get("/api/conversation").json["messages"]), 2)
+        self.assertEqual(first.post("/api/conversation/reset").status_code, 200)
+        self.assertEqual(first.get("/api/conversation").json["messages"], [])
         self.assertEqual(len(web_app.SESSION_STORE.reminders(first_id)), 1)
-        self.assertEqual(len(web_app.SESSION_STORE.history(second_id)), 2)
+        self.assertEqual(len(second.get("/api/conversation").json["messages"]), 2)
 
     def test_reminder_claim_endpoint_is_session_scoped(self):
         with self.client.session_transaction() as stored_session:

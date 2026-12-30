@@ -78,6 +78,7 @@ def command():
                 "actions": actions,
                 "keep_running": local_result.keep_running,
                 "mode": "local",
+                "history": SESSION_STORE.history(session_id),
             }
         )
 
@@ -124,7 +125,19 @@ def command():
             ),
             503,
         )
-    return jsonify({**result, "keep_running": True, "mode": "ai"})
+    return jsonify(
+        {
+            **result,
+            "keep_running": True,
+            "mode": "ai",
+            "history": SESSION_STORE.history(session_id),
+        }
+    )
+
+
+@app.get("/api/conversation")
+def conversation():
+    return jsonify({"messages": SESSION_STORE.history(_session_id())})
 
 
 @app.post("/api/health/check")

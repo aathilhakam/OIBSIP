@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # Voice Assistant — Advanced tier
 
 An Oasis Infobyte Task 1 voice assistant with a command-line version and a
@@ -70,7 +69,8 @@ requests include “What’s the weather in Colombo?”, “Remind me in 20 seco
 check the oven”, “Search the web for Python dataclasses”, “Draft an email to
 student@example.test with subject Project update and tell them I finished the
 assistant”, and open-ended questions. Email drafts must be reviewed and
-confirmed. Use **Clear conversation** to remove the current session's AI context.
+confirmed. Use **Clear history** to remove the current session's visible
+conversation and AI context after confirming the action.
 Use **Check AI connection** to check the configured Ollama or OpenAI model.
 For current news, the app queries the public GDELT DOC API for recent article
 headlines and links; no API key is required. It shows the source and date when
@@ -109,10 +109,16 @@ send recognition audio to their speech provider. The browser sends only the
 resulting transcript to this Flask app. Browser speech synthesis speaks replies
 when supported; text entry and on-screen responses remain available otherwise.
 
-The server keeps a bounded conversation history, reminders, and pending email
-drafts in process memory, separated by a signed browser session. Restarting the
-server clears that state. **Clear conversation** removes AI context while
-leaving reminders and email drafts intact. No browser API key is used. The optional OpenAI and weather keys stay on the server. Model requests include the current
+The server keeps the latest ten completed user/assistant exchanges, reminders,
+and pending email drafts in process memory, separated by the signed browser
+session cookie. The page loads that session's conversation history from the
+server; typed messages and recognized microphone transcripts are both shown as
+user messages, followed by the assistant reply in chronological order. History
+is not stored in browser storage, a database, or a persistent file, and
+restarting the server clears it. **Clear history** asks for confirmation, then
+removes the visible history and matching server-side AI context for that browser
+session while leaving reminders and email drafts intact. No browser API key is
+used. The optional OpenAI and weather keys stay on the server. Model requests include the current
 conversation so the assistant can respond with context. Ollama runs locally and does not require API billing. Optional hosted OpenAI
 API billing is separate from ChatGPT subscriptions. Review your provider data
 controls before using private information. Weather requests go to WeatherAPI.com. Email tests
@@ -144,7 +150,3 @@ or send email.
 4. Set a short reminder, leave the tab open, and show the visible and audible alert.
 5. Ask for a test email to an `example.test` address. Show its review card; send only to a local dummy inbox after clicking the explicit confirmation button.
 6. Use a configured custom command, clear the conversation, and show that the CLI still starts with `python voice_assistant.py`.
-=======
-# OIBSIP
-Oasis Infobyte Internship Projects
->>>>>>> 21d4abaa766f364952c3ce1099348313009acfc9

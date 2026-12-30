@@ -12,13 +12,15 @@
     <main class="shell">
       <header class="topbar">
         <a class="brand" href="/" aria-label="Voice Assistant home">
-          <span class="brand-mark" aria-hidden="true">V</span>
+          <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.93V22h2v-3.07A7 7 0 0 0 19 12h-2Z"/>
+          </svg>
           <span>Voice Assistant</span>
         </a>
         <div class="header-actions">
           <div class="status" role="status" aria-live="polite"><span id="status-dot" aria-hidden="true"></span><span id="status-text">Ready</span></div>
           <button id="check-ai" class="quiet-button" type="button">Check AI connection</button>
-          <button id="clear-conversation" class="quiet-button" type="button">Clear conversation</button>
+          <button id="clear-conversation" class="quiet-button" type="button">Clear history</button>
         </div>
       </header>
       <p id="health-status" class="health-note" role="status" aria-live="polite">Checks the configured AI provider with one short request.</p>
@@ -37,13 +39,11 @@
         <p id="permission-note" class="permission-note" role="status"></p>
 
         <div class="conversation">
-          <section class="message-panel" aria-labelledby="transcript-title">
-            <h2 id="transcript-title">Your command</h2>
-            <p id="transcript" class="message-content" aria-live="polite">Your transcript will appear here.</p>
-          </section>
-          <section class="message-panel response-panel" aria-labelledby="response-title">
-            <h2 id="response-title">Assistant response</h2>
-            <p id="response" class="message-content" aria-live="polite">Responses will appear here and be spoken aloud when your browser supports speech.</p>
+          <section class="message-panel conversation-panel" aria-labelledby="conversation-title">
+            <h2 id="conversation-title">Conversation</h2>
+            <ol id="conversation-history" class="conversation-history" aria-live="polite" aria-relevant="additions text">
+              <li class="conversation-empty">Your conversation will appear here.</li>
+            </ol>
             <button id="speak-reply" class="quiet-button" type="button" hidden>Play answer aloud</button>
             <div id="actions" class="actions" aria-live="polite"></div>
           </section>
@@ -90,7 +90,7 @@
         </div>
       </section>
 
-      <footer>Speech support depends on your browser. Browser speech services may process microphone audio. Typed commands and session context stay in this app’s server memory and are cleared when the server restarts or you clear the conversation.</footer>
+      <footer>Speech support depends on your browser. Browser speech services may process microphone audio. Typed commands and session context stay in this app’s server memory and are cleared when the server restarts or you clear history.</footer>
     </main>
   </body>
 </html>
