@@ -1,12 +1,14 @@
 """Beginner voice assistant for the Oasis Infobyte Python Task 1."""
 
-from datetime import datetime
-import re
 import webbrowser
-from urllib.parse import quote_plus
 
 import pyttsx3
 import speech_recognition as sr
+
+if __package__:
+    from .command_logic import process_command
+else:
+    from command_logic import process_command
 
 
 class VoiceAssistant:
@@ -56,57 +58,13 @@ class VoiceAssistant:
 
     def handle_command(self, command):
         """Perform a supported action; return False when asked to stop."""
-        if not command:
-            self.speak("Please repeat your command.")
-            return True
-
-        cleaned = command.strip()
-        normalized = cleaned.casefold()
-
-        if normalized in {"exit", "quit", "stop", "goodbye"}:
-            self.speak("Goodbye. Have a great day!")
-            return False
-
-        if normalized in {"hello", "hi", "hey"} or normalized.startswith("hello "):
-            self.speak("Hello! How can I help you?")
-            return True
-
-        if "time" in normalized and "date" in normalized:
-            now = datetime.now().astimezone()
-            self.speak(f"It is {now:%I:%M %p} on {now:%A, %B %d, %Y}.")
-            return True
-
-        if "time" in normalized:
-            now = datetime.now().astimezone()
-            self.speak(f"The current time is {now:%I:%M %p}.")
-            return True
-
-        if "date" in normalized or "day is it" in normalized:
-            today = datetime.now().astimezone()
-            self.speak(f"Today is {today:%A, %B %d, %Y}.")
-            return True
-
-        match = re.match(
-            r"^(?:please\s+)?(?:search(?:\s+the\s+web)?\s+for|search|look\s+up)\s+(.+)$",
-            cleaned,
-            flags=re.IGNORECASE,
-        )
-        if match:
-            topic = match.group(1).strip()
-            if not topic:
-                self.speak("What topic would you like me to search for?")
-                return True
-            self.speak(f"Searching the web for {topic}.")
-            opened = webbrowser.open(
-                f"https://www.google.com/search?q={quote_plus(topic)}",
-                new=2,
-            )
+        result = process_command(command)
+        self.speak(result.message)
+        if result.search_url:
+            opened = webbrowser.open(result.search_url, new=2)
             if not opened:
                 self.speak("I couldn't open the browser. Please try the search again.")
-            return True
-
-        self.speak("I didn't recognize that command. Please repeat or try another one.")
-        return True
+        return result.keep_running
 
     def run(self):
         """Run until the user speaks a stop command."""

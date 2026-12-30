@@ -1,66 +1,150 @@
-# Voice Assistant
+<<<<<<< HEAD
+# Voice Assistant — Advanced tier
 
-Beginner tier project for Oasis Infobyte SIP, Python Programming Task 1. This
-Python voice assistant listens through the microphone, recognizes a small set
-of spoken commands, and speaks each reply aloud.
+An Oasis Infobyte Task 1 voice assistant with a command-line version and a
+responsive Flask web app. The web app uses a local Ollama model by default for natural-language questions
+and tool selection. The server validates and runs only its documented safe actions.
 
-## Features
+## Install and configure
 
-- Responds to “hello” with a greeting.
-- Tells the current time and date.
-- Opens a web search for a spoken topic, such as “search for Python tutorials”.
-- Asks the user to repeat a command when speech is unclear or unrecognized.
-- Uses text-to-speech for assistant responses.
-- Say “stop”, “exit”, “quit”, or “goodbye” to close the program.
-
-## Install
-
-Use Python 3.10 or later. From this folder, create and activate a virtual
-environment, then install the packages:
+Use Python 3.10 or later. From this directory:
 
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
+cp .env.example .env
 ```
 
-On macOS, if PyAudio fails to install, install PortAudio first and retry:
+Edit `.env` on your computer. Put secrets only in that ignored file or in your
+shell environment; never put them in source code, browser JavaScript, screenshots,
+or Git.
+
+The `.env.example` lists every supported setting. `OPENAI_API_KEY` is needed
+only when `AI_PROVIDER=openai`; `WEATHER_API_KEY` is needed only for live
+weather. `FLASK_SECRET_KEY` should be a private random value. The app reads
+these settings on startup and does not return key values to the browser. If an
+OpenAI key is missing, the app reports which setting to configure. If the
+provider rejects a key, the connection check reports an invalid-key error;
+replace the key in `.env` and restart the app.
+
+AI answers use Ollama locally by default. Install Ollama, start it, then download
+the configured model (default: `llama3.2:3b`):
 
 ```sh
-brew install portaudio
-python -m pip install -r requirements.txt
+ollama pull llama3.2:3b
 ```
 
-On first run, macOS may ask for microphone permission. Allow access for the
-terminal app you use to start Python.
+Set `AI_PROVIDER=ollama`, `OLLAMA_BASE_URL=http://127.0.0.1:11434`, and
+`OLLAMA_MODEL=llama3.2:3b` in `.env`. No API key is needed. For hosted OpenAI
+instead, set `AI_PROVIDER=openai`, then configure `OPENAI_API_KEY` and
+`OPENAI_MODEL`; hosted API requests may cost money.
+- `FLASK_SECRET_KEY`: use a random private value for the signed browser session cookie. For example, generate one with `python -c "import secrets; print(secrets.token_hex(32))"`.
+
+For current weather, create a WeatherAPI.com key using its
+[getting started guide](https://www.weatherapi.com/docs/getting-started/) and
+set `WEATHER_API_KEY`. Weather requests are made by the server and the key is
+never sent to the browser.
+
+Email is disabled by default. To try the confirmation flow safely, run a local
+dummy SMTP inbox such as Mailpit, then set `EMAIL_TEST_MODE=true`,
+`SMTP_HOST=127.0.0.1`, `SMTP_PORT=1025`, and optionally `SMTP_USERNAME` and
+`SMTP_PASSWORD` if your local test server requires them. `SMTP_FROM` and the
+recipient must end in `.test`. The app rejects non-local SMTP hosts and real
+email domains. The browser shows the recipient, subject, and body and requires
+an explicit **Confirm and send test email** click. No email is sent while the
+assistant prepares a draft.
 
 ## Run
+
+Web app:
+
+```sh
+python web_app.py
+```
+
+The app listens on `127.0.0.1:5001`. Open <http://127.0.0.1:5001>. Type a
+request or use the microphone. Example
+requests include “What’s the weather in Colombo?”, “Remind me in 20 seconds to
+check the oven”, “Search the web for Python dataclasses”, “Draft an email to
+student@example.test with subject Project update and tell them I finished the
+assistant”, and open-ended questions. Email drafts must be reviewed and
+confirmed. Use **Clear conversation** to remove the current session's AI context.
+Use **Check AI connection** to check the configured Ollama or OpenAI model.
+For current news, the app queries the public GDELT DOC API for recent article
+headlines and links; no API key is required. It shows the source and date when
+available. The app does not fetch full article text, so the model summarizes
+headline metadata only. If the news service is unreachable, try again or use
+the prepared browser search link.
+
+The existing command-line assistant remains available:
 
 ```sh
 python voice_assistant.py
 ```
 
-Speak one command at a time. Example commands:
+It continues to support local greeting, date/time, web search, and stop
+commands. The advanced model and browser action review flow are provided by the
+web app.
 
-- “Hello”
-- “What time is it?”
-- “What is today's date?”
-- “Search for Python beginner projects”
-- “Stop”
+## Safe custom commands
 
-## Privacy and internet use
+Edit `custom_commands.json`. Only these `action` values are accepted:
 
-The assistant captures microphone audio only while listening for a command.
-It sends the captured phrase to SpeechRecognition's Google web recognition
-service to convert speech to text, so an internet connection is required and
-audio is processed by that service. This app does not save audio or recognized
-phrases to a file or database. A web search opens a Google search URL in the
-default browser. Text-to-speech is provided by pyttsx3 on the computer.
+- `respond`: return the configured `response` text.
+- `web_search`: prepare a Google search using a query supplied by the user/model; the query is URL encoded.
+- `tell_time` and `tell_date`: return the current local time or date.
 
-## Demo recording
+Each command needs a unique lowercase `id` and a short `description`. Unknown
+actions and extra config fields fail validation. The JSON file cannot run
+Python, shell commands, templates, or arbitrary URLs.
 
-For the task demo, show the assistant greeting you, answering a time or date
-request, opening a search, and handling a phrase it does not recognize. Start
-the video with a 2-second title card showing your full name, Python Programming,
-and “Task 1 — Voice Assistant”.
+## Speech, privacy, and API use
+
+Browser microphone input uses the browser's Web Speech recognition when
+available. Support varies by browser and platform, and microphone access
+usually requires HTTPS (localhost is allowed for development). Some browsers
+send recognition audio to their speech provider. The browser sends only the
+resulting transcript to this Flask app. Browser speech synthesis speaks replies
+when supported; text entry and on-screen responses remain available otherwise.
+
+The server keeps a bounded conversation history, reminders, and pending email
+drafts in process memory, separated by a signed browser session. Restarting the
+server clears that state. **Clear conversation** removes AI context while
+leaving reminders and email drafts intact. No browser API key is used. The optional OpenAI and weather keys stay on the server. Model requests include the current
+conversation so the assistant can respond with context. Ollama runs locally and does not require API billing. Optional hosted OpenAI
+API billing is separate from ChatGPT subscriptions. Review your provider data
+controls before using private information. Weather requests go to WeatherAPI.com. Email tests
+must use a local dummy SMTP server only. Reminder alerts require the web app
+tab to remain open; they are not push notifications and do not run after the
+server or browser closes.
+
+The connection check distinguishes a missing/invalid key, model access errors,
+billing or quota limits, network timeouts, and other API failures. Server logs
+record only the exception type, HTTP status, and request ID; they do not record
+the key or authorization header.
+
+## Tests
+
+Run all local tests:
+
+```sh
+python -m unittest discover -s tests -v
+```
+
+Tests use mocked AI, weather, and SMTP responses and do not call live services
+or send email.
+
+## Demo walkthrough
+
+1. Start the web app and show a greeting plus an open-ended question.
+2. Ask for the date/time, then ask for live weather after configuring the weather key.
+3. Request a web search and open the generated link.
+4. Set a short reminder, leave the tab open, and show the visible and audible alert.
+5. Ask for a test email to an `example.test` address. Show its review card; send only to a local dummy inbox after clicking the explicit confirmation button.
+6. Use a configured custom command, clear the conversation, and show that the CLI still starts with `python voice_assistant.py`.
+=======
+# OIBSIP
+Oasis Infobyte Internship Projects
+>>>>>>> 21d4abaa766f364952c3ce1099348313009acfc9

@@ -1,0 +1,12 @@
+<<<<<<< HEAD
+.venv/
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+=======
+
+.DS_Store
+**/.DS_Store
+>>>>>>> 21d4abaa766f364952c3ce1099348313009acfc9

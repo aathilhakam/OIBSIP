@@ -1,0 +1,15 @@
+{
+  "commands": [
+    {
+      "id": "project_help",
+      "description": "Explain the assistant's built-in abilities",
+      "action": "respond",
+      "response": "I can answer general questions, tell the time or date, prepare web searches and reminders, look up current weather, and prepare test email drafts for your review."
+    },
+    {
+      "id": "python_docs_search",
+      "description": "Search the web for official Python documentation",
+      "action": "web_search"
+    }
+  ]
+}
